@@ -3,15 +3,12 @@ import shutil
 import requests
 from bs4 import BeautifulSoup
 import importlib
-import json
-import sys
 import subprocess
 import stat
 import zipfile
 import re
-from packaging.version import Version, InvalidVersion
 
-#import dumbjuice.addins as addins
+from .config import DumbJuiceConfigError, load_config
 
 base_path = os.path.dirname(__file__)
 with open(os.path.join(base_path,"__version__.py"),"r") as infile:
@@ -311,26 +308,16 @@ def is_python_version_available(python_version):
         return False
 
 def build(target_folder=None):
-    if target_folder is None:
-        target_folder = os.getcwd()
-
-    config_path = os.path.join(target_folder,"dumbjuice.conf")
-
-    print("DumbJuice in:",target_folder)
     try:
-        with open(config_path, "r") as f:
-            loaded_config = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        print("Error: Invalid or missing dumbjuice.conf file.")
-        sys.exit(1)
-    required_keys = ["program_name", "python_version"]
-    missing_keys = [key for key in required_keys if key not in loaded_config or not loaded_config[key]]
-    if missing_keys:
-        print(f"Error: Missing or empty required config values: {', '.join(missing_keys)}")
-        sys.exit(1)  # Exit the script if critical settings are missing
+        validated = load_config(target_folder)
+    except DumbJuiceConfigError as exc:
+        raise DumbJuiceConfigError(str(exc)) from exc
 
     config = default_config.copy()
-    config.update(loaded_config)
+    config.update(validated.to_dict())
+    target_folder = str(validated.project_dir)
+    print("DumbJuice in:", target_folder)
+
     python_version = config["python_version"]
     print("Using combined config with defaults:")
     print(config)
@@ -349,8 +336,8 @@ def build(target_folder=None):
         print(f"Error: Python version {python_version} is not available for download.")
         return  # Exit the function to stop further processing
     
-    build_folder = os.path.join(os.getcwd(), "dumbjuice_build")
-    dist_folder = os.path.join(os.getcwd(), "dumbjuice_dist")
+    build_folder = os.path.join(validated.project_dir, "dumbjuice_build")
+    dist_folder = os.path.join(validated.project_dir, "dumbjuice_dist")
     zip_filename = config["program_name"]
     source_folder = target_folder
     # Ensure build folder exists
@@ -361,8 +348,7 @@ def build(target_folder=None):
         except Exception as e:
             print(f"Could not delete existing build folder: {e}")
             print("Make sure the files (especially install.exe) are not open or locked.")
-            sys.exit(1)
-
+            raise RuntimeError("Could not clean the existing build folder") from e
     os.makedirs(build_folder)
 
     # Copy appfolder contents to the build folder
@@ -390,8 +376,8 @@ def build(target_folder=None):
         shutil.copyfile(get_default_icon(),os.path.join(appfolder,ICON_NAME))
 
     active_addins = {}
-    if "addins" in config:
-        active_addin_relpaths = []
+    active_addin_relpaths = []
+    if config["addins"]:
         for addin_name in config["addins"]:
             if addin_name in ADDINS_LIBRARY:
                 active_addins[addin_name] = ADDINS_LIBRARY[addin_name]["relpath"]
@@ -424,6 +410,5 @@ def build(target_folder=None):
     
     create_dist_zip(build_folder, dist_folder, zip_filename)
 
-    
 
-    
+
