@@ -47,6 +47,9 @@ def find_makensis():
     raise RuntimeError("NSIS not found")
 
 def generate_nsis_script(conf, active_addins=None,python_exe="python.exe"):
+    icon_name = os.path.basename(conf.get("icon") or ICON_NAME).replace("\\", "/")
+    icon_name = os.path.basename(icon_name)
+
     python_version = conf['python_version'].split(".")
     py_major = python_version[0]
     py_minor = python_version[1]
@@ -189,9 +192,9 @@ Install_venv:
 
   ; Create shortcut on desktop
   DetailPrint "Creating desktop shortcut..."
-  CreateShortCut "$DESKTOP\\{app_name}.lnk" "$DJ_APP_DIR\\venv\\Scripts\\{python_exe}" '"$DJ_APP_DIR\\{mainfile}"' "$INSTDIR\\programs\\{app_name}\\djicon.ico"
+  CreateShortCut "$DESKTOP\\{app_name}.lnk" "$DJ_APP_DIR\\venv\\Scripts\\{python_exe}" '"$DJ_APP_DIR\\{mainfile}"' "$INSTDIR\\programs\\{app_name}\\{icon_name}"
   DetailPrint "Creating debug shortcut..."
-  CreateShortCut "$DJ_APP_DIR\\{app_name}_debug.lnk" "$DJ_APP_DIR\\venv\\Scripts\\python.exe" '"$DJ_APP_DIR\\{mainfile}"' "$DJ_APP_DIR\\djicon.ico"
+  CreateShortCut "$DJ_APP_DIR\\{app_name}_debug.lnk" "$DJ_APP_DIR\\venv\\Scripts\\python.exe" '"$DJ_APP_DIR\\{mainfile}"' "$DJ_APP_DIR\\{icon_name}"
   Goto done
 
 done:
@@ -371,9 +374,19 @@ def build(target_folder=None):
     excluded_files = {item.rstrip('/') for item in excluded_files} # not sure why, but the .gitignore items with a trailing / is not identified by ignore_patterns, maybe not, dunno, but this way works so meh
     shutil.copytree(source_folder, appfolder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*excluded_files))
 
-    # get the defult icon if there isn't one available
-    if not os.path.isfile(os.path.join(appfolder,ICON_NAME)):
-        shutil.copyfile(get_default_icon(),os.path.join(appfolder,ICON_NAME))
+    # Stage the configured icon under both its configured name and the legacy name.
+    configured_icon = config.get("icon")
+    staged_icon = os.path.join(appfolder, ICON_NAME)
+    if configured_icon:
+        source_icon = os.path.join(target_folder, configured_icon)
+        if os.path.isfile(source_icon):
+            shutil.copyfile(source_icon, staged_icon)
+            configured_icon_name = os.path.basename(configured_icon)
+            shutil.copyfile(source_icon, os.path.join(appfolder, configured_icon_name))
+
+    # Fall back to the bundled icon only when no valid configured icon was found.
+    if not os.path.isfile(staged_icon):
+        shutil.copyfile(get_default_icon(), staged_icon)
 
     active_addins = {}
     active_addin_relpaths = []

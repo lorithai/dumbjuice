@@ -38,6 +38,8 @@
 
 ### Fixed
 
+- Configured icons now override `djicon.ico` in staged builds and NSIS shortcuts; missing configured icons fall back to the bundled icon.
+- NSIS desktop and debug shortcuts now reference the configured icon filename while retaining `djicon.ico` as a staged compatibility copy.
 - Missing or invalid `dumbjuice.conf` files now produce consistent validation errors.
 - Missing optional requirements and icon files are handled as optional, while missing entry files are rejected.
 - Unsupported add-ins are reported before build generation instead of being silently ignored by the configuration layer.
