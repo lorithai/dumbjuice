@@ -153,7 +153,7 @@ A GUI program to download audio or videos from youtube <br>
 ## Pypi instructions
 ```pip install setuptools wheel``` (first time)
 
-Remove previous dist and update version number in setup.py
+Remove previous dist and update version number in ____version____.py
 
 ### Build 
 ```python setup.py sdist bdist_wheel```
