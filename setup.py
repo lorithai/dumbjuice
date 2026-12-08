@@ -36,7 +36,7 @@ setup(
     python_requires=">=3.6",
     entry_points={
         'console_scripts': [
-            'dumbjuice-build = dumbjuice.build:build',
+            'dumbjuice-build = dumbjuice.__main__:main',
             'dumbjuice-create_ico = dumbjuice.create_ico_entry:main'
         ],
     },
