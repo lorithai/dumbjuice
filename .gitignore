@@ -4,7 +4,7 @@ dumbjuice_dist
 install.bat
 builder.py
 installer.nsi
-
+.vscode/
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -179,3 +179,4 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
