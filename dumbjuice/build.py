@@ -368,10 +368,14 @@ def build(target_folder=None):
     if config["ignore"] is not None:
         excluded_files = excluded_files | set(config["ignore"])
 
-    excluded_files = excluded_files | HARDCODED_IGNORES # some hardcoded ones to ensure the build folders aren't added recursively 
     if config["include"] is not None:
-        excluded_files.difference_update(set(config["include"]))
-    excluded_files = {item.rstrip('/') for item in excluded_files} # not sure why, but the .gitignore items with a trailing / is not identified by ignore_patterns, maybe not, dunno, but this way works so meh
+        include_files = {item.rstrip('/') for item in set(config["include"])}
+        excluded_files.difference_update(include_files)
+
+    # Reserved exclusions must never be removed by include patterns.
+    excluded_files = {item.rstrip('/') for item in excluded_files}
+    protected_excludes = {item.rstrip('/') for item in HARDCODED_IGNORES}
+    excluded_files.update(protected_excludes)
     shutil.copytree(source_folder, appfolder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*excluded_files))
 
     # Stage the configured icon under both its configured name and the legacy name.

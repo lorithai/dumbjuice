@@ -43,6 +43,7 @@
 - Missing or invalid `dumbjuice.conf` files now produce consistent validation errors.
 - Missing optional requirements and icon files are handled as optional, while missing entry files are rejected.
 - Unsupported add-ins are reported before build generation instead of being silently ignored by the configuration layer.
+- Prevented the `include` configuration list from overriding reserved build exclusions, ensuring `dumbjuice_build`, `dumbjuice_dist`, `.gitignore`, and `.git` cannot be copied recursively into the staged application.
 
 ### Validation
 
@@ -51,3 +52,9 @@
 - Verified rejection of unsafe program names.
 - Verified clean CLI behavior for a missing `dumbjuice.conf` file.
 - Verified there are no editor diagnostics in the Stage 1 configuration, package, CLI, build, or setup files.
+
+## 2026-12-11 — Recursive Copy Protection
+
+### Fixed
+
+- Prevented the `include` configuration list from overriding reserved build exclusions, ensuring `dumbjuice_build`, `dumbjuice_dist`, `.gitignore`, and `.git` cannot be copied recursively into the staged application.
